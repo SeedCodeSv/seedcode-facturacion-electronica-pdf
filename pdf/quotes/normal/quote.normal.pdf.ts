@@ -22,7 +22,8 @@ export const generateQuoteNormal = async (
   const finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
     .lastAutoTable.finalY;
 
-  const footerMargin = 35;
+  const footerHeight = 30;
+  const tablePages = new Map<number, { top: number; bottom: number }>();
   const startY = 28;
   const marginX = 5;
   const marginY = 5;
@@ -55,13 +56,26 @@ export const generateQuoteNormal = async (
     margin: {
       right: 5,
       left: 5,
-      bottom: footerMargin,
+      bottom: 5,
       top: 35,
     },
     head: [["CANTIDAD", "DESCRIPCION", "PRECIO UNITARIO", "TOTAL"]],
     showHead: "everyPage",
     rowPageBreak: "avoid",
     body: data,
+    // AutoTable reserves this space only after the final product.
+    showFoot: "lastPage",
+    foot: [[{
+      content: "",
+      colSpan: 4,
+      styles: { minCellHeight: footerHeight, cellPadding: 0 },
+    }]],
+    didDrawPage: ({ doc, table, cursor }) => {
+      tablePages.set(doc.getCurrentPageInfo().pageNumber, {
+        top: table.head[0].cells[0].y,
+        bottom: cursor.y,
+      });
+    },
     columnStyles: {
       0: { cellWidth: 15, halign: "center" },
       1: { cellWidth: "auto" },
@@ -115,9 +129,12 @@ export const generateQuoteNormal = async (
     doc.setPage(i);
     await headerDoc(quote, doc, logo);
 
-    const tableTop = i === 1 ? finalY + 10 : 35;
-    const pageBottom = doc.internal.pageSize.getHeight() - 5;
-    const footerTop = doc.internal.pageSize.getHeight() - footerMargin;
+    const bounds = tablePages.get(i);
+    if (!bounds) continue;
+
+    const tableTop = bounds.top;
+    const pageBottom = bounds.bottom;
+    const footerTop = pageBottom - footerHeight;
     const tableBottom = i === pageCount ? footerTop : pageBottom;
     const right = doc.internal.pageSize.getWidth() - 5;
 
