@@ -23,7 +23,7 @@ export const generateQuoteAdvance01 = async (
     .lastAutoTable.finalY;
 
   const footerHeight = 50;
-  const tablePages = new Map<number, { top: number; bottom: number }>();
+  const tablePages = new Map<number, number>();
   const startY = 38;
   const marginX = 5;
   const marginY = 5;
@@ -85,11 +85,11 @@ export const generateQuoteAdvance01 = async (
       colSpan: 8,
       styles: { minCellHeight: footerHeight, cellPadding: 0 },
     }]],
-    didDrawPage: ({ doc, table, cursor }) => {
-      tablePages.set(doc.getCurrentPageInfo().pageNumber, {
-        top: table.head[0].cells[0].y,
-        bottom: cursor.y,
-      });
+    didDrawPage: ({ doc, table }) => {
+      tablePages.set(
+        doc.getCurrentPageInfo().pageNumber,
+        table.head[0].cells[0].y,
+      );
     },
     columnStyles: {
       0: { cellWidth: 15, halign: "center", cellPadding: 2 },
@@ -160,11 +160,11 @@ export const generateQuoteAdvance01 = async (
     doc.setPage(i);
     await advanceHeaderDoc(quote, doc, logo);
 
-    const bounds = tablePages.get(i);
-    if (!bounds) continue;
+    const tableTop = tablePages.get(i);
+    if (tableTop === undefined) continue;
 
-    const tableTop = bounds.top;
-    const pageBottom = bounds.bottom;
+    // Keep the same frame height even when the last page has few products.
+    const pageBottom = doc.internal.pageSize.getHeight() - 5;
     const footerTop = pageBottom - footerHeight;
     const tableBottom = i === pageCount ? footerTop : pageBottom;
     const right = doc.internal.pageSize.getWidth() - 5;
