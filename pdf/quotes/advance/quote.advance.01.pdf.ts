@@ -19,9 +19,10 @@ export const generateQuoteAdvance01 = async (
 
   await secondHeader(quote, doc);
 
-  let finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
+  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
     .lastAutoTable.finalY;
 
+  const footerMargin = 55;
   const startY = 38;
   const marginX = 5;
   const marginY = 5;
@@ -44,7 +45,7 @@ export const generateQuoteAdvance01 = async (
   const data = quote.quotationDetails.map((quote) => [
     quote.cantidadItem,
     quote.description,
-    formatCurrency(quote.precioUni, 4),
+    String(quote.precioUni),
     formatCurrency(quote.montoDescu, 4),
     formatCurrency(quote.noGravado, 4),
     formatCurrency(quote.ventaNoSuj, 4),
@@ -58,7 +59,7 @@ export const generateQuoteAdvance01 = async (
     margin: {
       right: 5,
       left: 5,
-      bottom: doc.internal.pages.length > 1 ? 10 : 55,
+      bottom: footerMargin,
       top: 35,
     },
     head: [
@@ -73,7 +74,8 @@ export const generateQuoteAdvance01 = async (
         "VENTAS GRAVADAS",
       ],
     ],
-    showHead: true,
+    showHead: "everyPage",
+    rowPageBreak: "avoid",
     body: data,
     columnStyles: {
       0: { cellWidth: 15, halign: "center", cellPadding: 2 },
@@ -108,6 +110,10 @@ export const generateQuoteAdvance01 = async (
       fontStyle: "bold",
       halign: "center",
       fontSize: 5,
+      fillColor: "#ced4da",
+      cellPadding: 2,
+      minCellHeight: 8,
+      valign: "middle",
     },
     bodyStyles: {
       fontSize: 7,
@@ -135,160 +141,31 @@ export const generateQuoteAdvance01 = async (
     },
   });
 
-  let finalYFirstPage = 0;
-
-  finalYFirstPage = finalY + 10;
-
-  const pageCount = doc.internal.pages.length - 1;
+  const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
-
     await advanceHeaderDoc(quote, doc, logo);
-    const margin = 5;
-    const rectWidth = doc.internal.pageSize.getWidth() - 2 * margin;
-    const radius = 2;
-    const rectHeight =
-      doc.internal.pageSize.getHeight() -
-      (i > 1 ? 35 : finalYFirstPage) -
-      margin +
-      (i > 1 ? 0 : pageCount > 1 ? 50 : 0);
 
-    const rectMargin = doc.internal.pageSize.getHeight() - 50 - margin;
+    const tableTop = i === 1 ? finalY + 10 : 35;
+    const pageBottom = doc.internal.pageSize.getHeight() - 5;
+    const footerTop = doc.internal.pageSize.getHeight() - footerMargin;
+    const tableBottom = i === pageCount ? footerTop : pageBottom;
+    const right = doc.internal.pageSize.getWidth() - 5;
 
-    doc.setFillColor(255, 255, 255);
     doc.setDrawColor(0, 0, 0);
-    doc.setFillColor("#ced4da");
+    doc.setLineWidth(0.1);
 
-    doc.line(
-      20,
-      i > 1 ? 35 : finalYFirstPage,
-      20,
-      i === 1
-        ? doc.internal.pageSize.getHeight() - 55
-        : i === pageCount
-          ? doc.internal.pageSize.getHeight() - 55
-          : doc.internal.pageSize.getHeight(),
-    );
-    let initial = 85;
-    Array.from({ length: 6 }).forEach(() => {
-      doc.line(
-        initial,
-        i > 1 ? 35 : finalYFirstPage,
-        initial,
-        i === 1
-          ? doc.internal.pageSize.getHeight() - 55
-          : i === pageCount
-            ? doc.internal.pageSize.getHeight() - 55
-            : doc.internal.pageSize.getHeight(),
-      );
-      initial += 20;
-    });
-
-    doc.roundedRect(
-      margin,
-      i !== 1 ? 35 : finalYFirstPage,
-      rectWidth,
-      8,
-      radius,
-      radius,
-      "FD",
-    );
-
-    autoTable(doc, {
-      startY: i !== 1 ? 35 : finalYFirstPage,
-      theme: "plain",
-      head: [
-        [
-          "CANTIDAD",
-          "DESCRIPCION",
-          "PRECIO UNITARIO",
-          "DESCUENTO POR ITEM",
-          "OTROS MONTOS NO AFECTOS",
-          "VENTAS NO SUJETAS",
-          "VENTAS EXENTAS",
-          "VENTAS GRAVADAS",
-        ],
-      ],
-      columnStyles: {
-        0: { cellWidth: 15, halign: "center", cellPadding: 2 },
-        1: { cellWidth: "auto", cellPadding: 2 },
-        2: {
-          cellWidth: 20,
-          cellPadding: 2,
-        },
-        3: {
-          cellWidth: 20,
-          cellPadding: 2,
-        },
-        4: {
-          cellWidth: 20,
-          cellPadding: 2,
-        },
-        5: {
-          cellWidth: 20,
-          cellPadding: 2,
-        },
-        6: {
-          cellWidth: 20,
-          cellPadding: 2,
-        },
-        7: {
-          cellWidth: 20,
-          cellPadding: 2,
-        },
-      },
-      headStyles: {
-        textColor: [0, 0, 0],
-        fontStyle: "bold",
-        halign: "center",
-        fontSize: 5,
-      },
-      body: [["", "", "", ""]],
-      margin: {
-        right: 5,
-        left: 5,
-      },
-    });
-
-    //all
-    doc.roundedRect(
-      margin,
-      i !== 1 ? 35 : finalYFirstPage,
-      rectWidth,
-      rectHeight - (i !== 1 ? 0 : pageCount === 1 ? 0 : 30),
-      radius,
-      radius,
-      "S",
-    );
-    // end all
-
-    if (pageCount > 1 && i === pageCount) {
-      doc.line(5, rectMargin, doc.internal.pageSize.getWidth() - 5, rectMargin);
-      doc.line(
-        5,
-        rectMargin + 7,
-        doc.internal.pageSize.getWidth() - 5,
-        rectMargin + 7,
-      );
-      footerDocument(quote, doc, rectMargin);
+    for (const x of [20, 85, 105, 125, 145, 165, 185]) {
+      doc.line(x, tableTop, x, tableBottom);
     }
 
-    if (pageCount === 1) {
-      doc.line(5, rectMargin, doc.internal.pageSize.getWidth() - 5, rectMargin);
-      doc.line(
-        5,
-        rectMargin + 7,
-        doc.internal.pageSize.getWidth() - 5,
-        rectMargin + 7,
-      );
-      footerDocument(quote, doc, rectMargin);
+    doc.roundedRect(5, tableTop, right - 5, pageBottom - tableTop, 2, 2, "S");
 
-      doc.line(
-        125,
-        doc.internal.pageSize.height - 48,
-        125,
-        doc.internal.pageSize.height - 5,
-      );
+    if (i === pageCount) {
+      doc.line(5, footerTop, right, footerTop);
+      doc.line(5, footerTop + 7, right, footerTop + 7);
+      footerDocument(quote, doc, footerTop);
+      doc.line(125, footerTop + 7, 125, pageBottom);
     }
   }
 

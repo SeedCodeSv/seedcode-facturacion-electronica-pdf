@@ -19,9 +19,10 @@ export const generateQuoteNormal = async (
 
   await secondHeader(quote, doc);
 
-  let finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
+  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
     .lastAutoTable.finalY;
 
+  const footerMargin = 35;
   const startY = 28;
   const marginX = 5;
   const marginY = 5;
@@ -44,21 +45,22 @@ export const generateQuoteNormal = async (
   const data = quote.quotationDetails.map((quote) => [
     quote.cantidadItem,
     quote.description,
-    quote.precioUni,
+    String(quote.precioUni),
     quote.total,
   ]);
 
   autoTable(doc, {
     theme: "plain",
-    startY: finalY + 13,
+    startY: finalY + 10,
     margin: {
       right: 5,
       left: 5,
-      bottom: doc.internal.pages.length > 1 ? 10 : 55,
+      bottom: footerMargin,
       top: 35,
     },
     head: [["CANTIDAD", "DESCRIPCION", "PRECIO UNITARIO", "TOTAL"]],
-    showHead: true,
+    showHead: "everyPage",
+    rowPageBreak: "avoid",
     body: data,
     columnStyles: {
       0: { cellWidth: 15, halign: "center" },
@@ -77,6 +79,10 @@ export const generateQuoteNormal = async (
       fontStyle: "bold",
       halign: "center",
       fontSize: 5,
+      fillColor: "#ced4da",
+      cellPadding: 2,
+      minCellHeight: 8,
+      valign: "middle",
     },
     bodyStyles: {
       fontSize: 7,
@@ -104,124 +110,30 @@ export const generateQuoteNormal = async (
     },
   });
 
-  let finalYFirstPage = 0;
-
-  finalYFirstPage = finalY + 10;
-  const pageCount = doc.internal.pages.length - 1;
+  const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     await headerDoc(quote, doc, logo);
 
-    const margin = 5;
-    const rectWidth = doc.internal.pageSize.getWidth() - 2 * margin;
-    const radius = 2;
-    const rectHeight =
-      doc.internal.pageSize.getHeight() -
-      (i > 1 ? 35 : finalYFirstPage) -
-      margin +
-      (i > 1 ? 0 : pageCount > 1 ? 30 : 0);
+    const tableTop = i === 1 ? finalY + 10 : 35;
+    const pageBottom = doc.internal.pageSize.getHeight() - 5;
+    const footerTop = doc.internal.pageSize.getHeight() - footerMargin;
+    const tableBottom = i === pageCount ? footerTop : pageBottom;
+    const right = doc.internal.pageSize.getWidth() - 5;
 
-    const rectMargin = doc.internal.pageSize.getHeight() - 30 - margin;
-
-    doc.setFillColor(255, 255, 255);
     doc.setDrawColor(0, 0, 0);
-    doc.setFillColor("#ced4da");
+    doc.setLineWidth(0.1);
 
-    doc.roundedRect(
-      20,
-      i > 1 ? 35 : finalYFirstPage,
-      135,
-      i === 1
-        ? rectHeight - 30
-        : i === pageCount
-          ? rectHeight - 30
-          : rectHeight,
-      0,
-      0,
-      "S",
-    );
-
-    doc.line(
-      180,
-      i > 1 ? 35 : finalYFirstPage,
-      180,
-      i === 1
-        ? doc.internal.pageSize.getHeight() - 35
-        : i === pageCount
-          ? doc.internal.pageSize.getHeight() - 35
-          : doc.internal.pageSize.getHeight(),
-    );
-
-    doc.roundedRect(
-      margin,
-      i !== 1 ? 35 : finalYFirstPage,
-      rectWidth,
-      8,
-      radius,
-      radius,
-      "FD",
-    );
-    autoTable(doc, {
-      startY: i !== 1 ? 35 : finalYFirstPage,
-      theme: "plain",
-      head: [["CANTIDAD", "DESCRIPCION", "PRECIO UNITARIO", "TOTAL"]],
-      columnStyles: {
-        0: { cellWidth: 15, halign: "center", cellPadding: 2 },
-        1: { cellWidth: "auto", cellPadding: 2 },
-        2: {
-          cellWidth: 25,
-          cellPadding: 2,
-        },
-        3: {
-          cellWidth: 25,
-          cellPadding: 2,
-        },
-      },
-      headStyles: {
-        textColor: [0, 0, 0],
-        fontStyle: "bold",
-        halign: "center",
-        fontSize: 5,
-      },
-      body: [["", "", "", ""]],
-      margin: {
-        right: 5,
-        left: 5,
-      },
-    });
-
-    //all
-    doc.roundedRect(
-      margin,
-      i !== 1 ? 35 : finalYFirstPage,
-      rectWidth,
-      rectHeight - (i !== 1 ? 0 : pageCount === 1 ? 0 : 30),
-      radius,
-      radius,
-      "S",
-    );
-    // end all
-
-    if (pageCount > 1 && i === pageCount) {
-      doc.line(5, rectMargin, doc.internal.pageSize.getWidth() - 5, rectMargin);
-      doc.line(
-        5,
-        rectMargin + 7,
-        doc.internal.pageSize.getWidth() - 5,
-        rectMargin + 7,
-      );
-      footerDocument(quote, doc, rectMargin);
+    for (const x of [20, 155, 180]) {
+      doc.line(x, tableTop, x, tableBottom);
     }
 
-    if (pageCount === 1) {
-      doc.line(5, rectMargin, doc.internal.pageSize.getWidth() - 5, rectMargin);
-      doc.line(
-        5,
-        rectMargin + 7,
-        doc.internal.pageSize.getWidth() - 5,
-        rectMargin + 7,
-      );
-      footerDocument(quote, doc, rectMargin);
+    doc.roundedRect(5, tableTop, right - 5, pageBottom - tableTop, 2, 2, "S");
+
+    if (i === pageCount) {
+      doc.line(5, footerTop, right, footerTop);
+      doc.line(5, footerTop + 7, right, footerTop + 7);
+      footerDocument(quote, doc, footerTop);
     }
   }
 
