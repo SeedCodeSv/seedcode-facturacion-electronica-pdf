@@ -514,7 +514,7 @@ export const footerDocument = (
   doc.text("Total Otros montos no afectos: ", 127, rectMargin + 37 + tourismRowOffset);
   doc.text("Total a Pagar: ", 127, rectMargin + 40 + tourismRowOffset);
 
-  for (let i = 0; i < 10 + (hasTourismTax ? 1 : 0); i++) {
+  for (let i = 0; i < 11 + (hasTourismTax ? 1 : 0); i++) {
     doc.text("$", 185, rectMargin + i * 3 + 10);
   }
 
@@ -532,7 +532,7 @@ export const footerDocument = (
     (resumen.ivaRete1 ?? 0).toFixed(2),
     (resumen.reteRenta ?? 0).toFixed(2),
     resumen.montoTotalOperacion.toFixed(2),
-    propina?.toFixed(2),
+    Number(resumen.totalNoGravado ?? propina ?? 0).toFixed(2),
     "0.00",
     resumen.totalPagar.toFixed(2),
   ];

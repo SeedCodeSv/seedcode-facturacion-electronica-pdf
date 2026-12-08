@@ -426,7 +426,7 @@ export const footerDocument = (doc: jsPDF, rectMargin: number, ccf: DteCcf) => {
   }
 
   const totals = [
-    resumen.descuGravada.toFixed(2),
+    (resumen.totalNoSuj + resumen.totalExenta + resumen.totalGravada).toFixed(2),
     resumen.descuNoSuj.toFixed(2),
     resumen.descuExenta.toFixed(2),
     resumen.descuGravada.toFixed(2),
@@ -441,8 +441,8 @@ export const footerDocument = (doc: jsPDF, rectMargin: number, ccf: DteCcf) => {
     (resumen.ivaPerci1 ?? 0).toFixed(2),
     (resumen.ivaRete1 ?? 0).toFixed(2),
     (resumen.reteRenta ?? 0).toFixed(2),
+    Number(resumen.totalNoGravado ?? propina ?? 0).toFixed(2),
     resumen.montoTotalOperacion.toFixed(2),
-    propina.toFixed(2),
     "0.00",
     resumen.totalPagar.toFixed(2),
    
