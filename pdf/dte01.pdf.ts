@@ -433,6 +433,11 @@ export const footerDocument = (
     svfe01.cuerpoDocumento.find((cuerpo) => cuerpo.descripcion === 'PROPINA')?.noGravado ?? 0
 
   const { resumen } = svfe01 as DteFe;
+  const tourismTax = Number(
+    resumen.tributos?.find((tributo) => tributo.codigo === "59")?.valor ?? 0
+  );
+  const hasTourismTax = tourismTax > 0;
+  const tourismRowOffset = hasTourismTax ? 3 : 0;
   
   doc.text(`${resumen.totalLetras}`, 10, rectMargin + 4);
   doc.text("SUMA DE VENTAS:", 120, rectMargin + 4);
@@ -497,16 +502,19 @@ export const footerDocument = (
     rectMargin + 19
   );
   // doc.text("IVA 13%: ", 127, rectMargin + 22);
-  doc.text("Sub-Total: ", 127, rectMargin + 22);
+  if (hasTourismTax) {
+    doc.text("Turismo: por alojamiento (5%): ", 127, rectMargin + 22);
+  }
+  doc.text("Sub-Total: ", 127, rectMargin + 22 + tourismRowOffset);
   // doc.text("IVA Percibido: ", 127, rectMargin + 28);
-  doc.text("IVA Retenido: ", 127, rectMargin + 25);
-  doc.text("Retención Renta: ", 127, rectMargin + 28);
-  doc.text("Monto Total de la Operación: ", 127, rectMargin + 31);
-  doc.text("Total no Gravado: ", 127, rectMargin + 34);
-  doc.text("Total Otros montos no afectos: ", 127, rectMargin + 37);
-  doc.text("Total a Pagar: ", 127, rectMargin + 40);
+  doc.text("IVA Retenido: ", 127, rectMargin + 25 + tourismRowOffset);
+  doc.text("Retención Renta: ", 127, rectMargin + 28 + tourismRowOffset);
+  doc.text("Monto Total de la Operación: ", 127, rectMargin + 31 + tourismRowOffset);
+  doc.text("Total no Gravado: ", 127, rectMargin + 34 + tourismRowOffset);
+  doc.text("Total Otros montos no afectos: ", 127, rectMargin + 37 + tourismRowOffset);
+  doc.text("Total a Pagar: ", 127, rectMargin + 40 + tourismRowOffset);
 
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 10 + (hasTourismTax ? 1 : 0); i++) {
     doc.text("$", 185, rectMargin + i * 3 + 10);
   }
 
@@ -518,6 +526,7 @@ export const footerDocument = (
     resumen.descuExenta.toFixed(2),
     resumen.descuGravada.toFixed(2),
     // resumen.tributos ? resumen.tributos.map((tr) => Number(tr.valor)).reduce((a, b) => a + b).toFixed(2) : "0.00",
+    ...(hasTourismTax ? [tourismTax.toFixed(2)] : []),
     resumen.subTotal.toFixed(2),
     // resumen.ivaPerci1?.toFixed(2),
     (resumen.ivaRete1 ?? 0).toFixed(2),

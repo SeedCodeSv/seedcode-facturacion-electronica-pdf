@@ -341,6 +341,11 @@ export const footerDocument = (doc: jsPDF, rectMargin: number, ccf: DteCcf) => {
 
 
   const resumen = ccf.resumen;
+  const tourismTax = Number(
+    resumen.tributos?.find((tributo) => tributo.codigo === "59")?.valor ?? 0
+  );
+  const hasTourismTax = tourismTax > 0;
+  const tourismRowOffset = hasTourismTax ? 3 : 0;
   doc.text(`${resumen.totalLetras}`, 10, rectMargin + 4);
   doc.text("SUMA DE VENTAS:", 120, rectMargin + 4);
   doc.text(`$${" "} ${" "} ${resumen.totalNoSuj}`, 145, rectMargin + 4);
@@ -404,16 +409,19 @@ export const footerDocument = (doc: jsPDF, rectMargin: number, ccf: DteCcf) => {
     rectMargin + 19
   );
   doc.text("IVA 13%: ", 127, rectMargin + 22);
-  doc.text("Sub-Total: ", 127, rectMargin + 25);
-  doc.text("IVA Percibido: ", 127, rectMargin + 28);
-  doc.text("IVA Retenido: ", 127, rectMargin + 31);
-  doc.text("Retención Renta: ", 127, rectMargin + 34);
-  doc.text("Total no gravado: ", 127, rectMargin + 37);
-  doc.text("Monto Total de la Operación: ", 127, rectMargin + 40);
-  doc.text("Total Otros montos no afectos: ", 127, rectMargin + 43);
-  doc.text("Total a Pagar: ", 127, rectMargin + 46);
+  if (hasTourismTax) {
+    doc.text("Turismo: por alojamiento (5%): ", 127, rectMargin + 25);
+  }
+  doc.text("Sub-Total: ", 127, rectMargin + 25 + tourismRowOffset);
+  doc.text("IVA Percibido: ", 127, rectMargin + 28 + tourismRowOffset);
+  doc.text("IVA Retenido: ", 127, rectMargin + 31 + tourismRowOffset);
+  doc.text("Retención Renta: ", 127, rectMargin + 34 + tourismRowOffset);
+  doc.text("Total no gravado: ", 127, rectMargin + 37 + tourismRowOffset);
+  doc.text("Monto Total de la Operación: ", 127, rectMargin + 40 + tourismRowOffset);
+  doc.text("Total Otros montos no afectos: ", 127, rectMargin + 43 + tourismRowOffset);
+  doc.text("Total a Pagar: ", 127, rectMargin + 46 + tourismRowOffset);
 
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 13 + (hasTourismTax ? 1 : 0); i++) {
     doc.text("$", 185, rectMargin + i * 3 + 10);
   }
 
@@ -428,6 +436,7 @@ export const footerDocument = (doc: jsPDF, rectMargin: number, ccf: DteCcf) => {
         .reduce((a, b) => a + b)
         .toFixed(2)
       : "0.00",
+    ...(hasTourismTax ? [tourismTax.toFixed(2)] : []),
     resumen.subTotal.toFixed(2),
     (resumen.ivaPerci1 ?? 0).toFixed(2),
     (resumen.ivaRete1 ?? 0).toFixed(2),
