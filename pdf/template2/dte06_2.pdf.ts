@@ -207,6 +207,10 @@ export const generateSvfe06_2 = async ({
   const WHATSAPP = await icons.returnBase64Icon("WHATSAPP");
 
   const { resumen, extension } = svfe06;
+  const tourismTax = Number(
+    resumen.tributos?.find((tributo) => tributo.codigo === "59")?.valor ?? 0
+  );
+  const hasTourismTax = tourismTax > 0;
 
   autoTable(doc, {
     head: [["", ""]],
@@ -396,6 +400,19 @@ export const generateSvfe06_2 = async ({
             );
 
             let textY = data.cell.y + 22;
+
+            if (hasTourismTax) {
+              doc.text(
+                "Turismo: por alojamiento (5%):",
+                data.cell.x + 215,
+                textY,
+                {
+                  align: "right",
+                }
+              );
+              textY += 12;
+            }
+
             doc.text(
               "Impuesto al Valor Agregado 13%:",
               data.cell.x + 215,
@@ -641,6 +658,16 @@ export const generateSvfe06_2 = async ({
               data.cell.y + 10
             );
             let textYTotals = data.cell.y + 22;
+
+            if (hasTourismTax) {
+              doc.text(
+                formatCurrency(tourismTax),
+                data.cell.x + 230,
+                textYTotals
+              );
+              textYTotals += 12;
+            }
+
             doc.text(formatCurrency(totalIva), data.cell.x + 230, textYTotals);
             textYTotals += 12;
             doc.text(

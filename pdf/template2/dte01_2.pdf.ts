@@ -206,6 +206,11 @@ export const generateSvfe01_2 = async ({
   const WHATSAPP = await icons.returnBase64Icon("WHATSAPP");
 
   const { resumen, extension } = svfe01;
+  const tourismTax = Number(
+    resumen.tributos?.find((tributo) => tributo.codigo === "59")?.valor ?? 0
+  );
+  const hasTourismTax = tourismTax > 0;
+  const tourismRowOffset = hasTourismTax ? 15 : 0;
 
   autoTable(doc, {
     head: [["", ""]],
@@ -381,6 +386,18 @@ export const generateSvfe01_2 = async ({
 
             let textY = data.cell.y + 25;
 
+            if (hasTourismTax) {
+              doc.text(
+                "Turismo: por alojamiento (5%):",
+                data.cell.x + 215,
+                textY,
+                {
+                  align: "right",
+                }
+              );
+              textY += 15;
+            }
+
             doc.text("Sub-total:", data.cell.x + 215, textY, {
               align: "right",
             });
@@ -505,7 +522,7 @@ export const generateSvfe01_2 = async ({
             });
           }
 
-          const heightRect = custom.typeResume === "simple" ? 150 : 160;
+          const heightRect = custom.typeResume === "simple" ? 150 + tourismRowOffset : 160;
           const startY = custom.typeResume === 'detailed' ? data.cell.y - 7 : data.cell.y
 
           doc.setFillColor(fillColor);
@@ -682,6 +699,16 @@ export const generateSvfe01_2 = async ({
               data.cell.y + 10
             );
             let textYTotals = data.cell.y + 25;
+
+            if (hasTourismTax) {
+              doc.text(
+                formatCurrency(tourismTax),
+                data.cell.x + 230,
+                textYTotals
+              );
+              textYTotals += 15;
+            }
+
             doc.text(
               formatCurrency(resumen.subTotalVentas),
               data.cell.x + 230,
